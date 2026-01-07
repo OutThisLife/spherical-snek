@@ -1,0 +1,14 @@
+export const NODE_ANGLE = Math.PI / 60
+export const QUEUE_SIZE = 9
+export const START_DIR = Math.PI / 4
+export const VELOCITY = (NODE_ANGLE * 2) / (QUEUE_SIZE + 1)
+export const TURN = 0.08
+export const GRID = 40
+export const COLLISION_DIST = 2 * Math.sin(NODE_ANGLE)
+export const FOREGROUND_LAYER = 1
+export const TICK_MS = 15
+export const TIME_ACCEL = 0.008
+export const TIME_DECEL = 0.012
+export const TIME_MAX = 4
+export const TIME_MIN = 0.15
+export const TIME_BASE = 1
