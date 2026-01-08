@@ -92,14 +92,11 @@ export const makeSphereGrid = (n: number): Point3D[] =>
 export const makeCubeGrid = (n: number): Point3D[] => {
   const total = n * n
   const h = CUBE_HALF
-
   const base = Math.max(2, Math.floor(Math.sqrt(total / 6)))
   const baseCount = base * base
   const left = total - 6 * baseCount
-
   const faces: Point3D[][] = Array.from({ length: 6 }, () => [])
 
-  // Base full grids (no missing cells)
   for (let iu = 0; iu < base; iu++) {
     for (let iv = 0; iv < base; iv++) {
       const u = base > 1 ? (iu / (base - 1)) * 2 - 1 : 0
@@ -116,7 +113,6 @@ export const makeCubeGrid = (n: number): Point3D[] => {
     }
   }
 
-  // Sprinkle remaining points on a slightly denser lattice (adds density, no "holes")
   if (left > 0) {
     const extra = base + 1
     const extraCount = extra * extra
@@ -125,6 +121,7 @@ export const makeCubeGrid = (n: number): Point3D[] => {
 
     for (let f = 0; f < 6; f++) {
       const m = per + (f < rem ? 1 : 0)
+
       for (let j = 0; j < m; j++) {
         const idx = Math.floor(((j + 0.5) / m) * extraCount)
         const iu = idx % extra
@@ -158,13 +155,14 @@ export const makeCubeGrid = (n: number): Point3D[] => {
     }
   }
 
-  // Interleave from all faces to match sphere point count
   const pts: Point3D[] = []
+
   for (let i = 0; pts.length < total; i++) {
     for (let f = 0; f < 6 && pts.length < total; f++) {
       if (i < faces[f].length) pts.push(faces[f][i])
     }
   }
+
   return pts
 }
 

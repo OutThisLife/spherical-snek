@@ -58,25 +58,21 @@ function GridDots({
   )
 
   useFrame(() => {
-    const t = easeInOut(morphProgress)
-
     if (!ref.current) return
 
+    const t = easeInOut(morphProgress)
     const prevGrid = grids[prevShapeName]
     const nextGrid = grids[shapeName]
 
-    // sort back-to-front so transparent + depthWrite behaves, and DOF gets correct depth
     for (let i = 0; i < count; i++) {
-      const a = prevGrid[i]
-      const b = nextGrid[i]
-      depths[i] = a.z + (b.z - a.z) * t
+      depths[i] = prevGrid[i].z + (nextGrid[i].z - prevGrid[i].z) * t
     }
+
     order.sort((ia, ib) => depths[ia] - depths[ib])
 
     for (let k = 0; k < count; k++) {
       const i = order[k]
       const p = lerp3(prevGrid[i], nextGrid[i], t)
-
       const a = depth(p.z)
       const scale = 0.005 + a * 0.012 + (1 - t) * 0.003
 
@@ -87,8 +83,10 @@ function GridDots({
 
       ref.current.setMatrixAt(k, scratch.mat)
 
-      const morphGlow = (1 - t) * 0.4
-      scratch.color.copy(baseColor).multiplyScalar(a + morphGlow)
+      scratch.color
+        .copy(baseColor)
+        .multiplyScalar(a + (1 - t) * 0.4)
+
       ref.current.setColorAt(k, scratch.color)
     }
 
@@ -103,6 +101,7 @@ function GridDots({
       renderOrder={0}
     >
       <sphereGeometry args={[1, 4, 4]} />
+
       <meshBasicMaterial transparent depthWrite depthTest />
     </instancedMesh>
   )
@@ -153,20 +152,17 @@ function Snake({
 
     while (meshes.current.length < nodes.length) {
       const geo = new THREE.OctahedronGeometry(1, 0)
-
       const coreMat = new THREE.MeshBasicMaterial({
         transparent: true,
         depthWrite: true,
         depthTest: false
       })
-
       const wireMat = new THREE.MeshBasicMaterial({
         transparent: true,
         depthWrite: false,
         depthTest: false,
         wireframe: true
       })
-
       const core = new THREE.Mesh(geo, coreMat)
       const wire = new THREE.Mesh(geo, wireMat)
 
@@ -188,7 +184,6 @@ function Snake({
       const node = nodes[i]
       const { core, wire, coreMat, wireMat } = meshes.current[i]
 
-      // Project node onto current shape
       const proj = toWorld(
         projectToMorphSurface(
           toCanonical(node, basis),
@@ -198,6 +193,7 @@ function Snake({
         ),
         basis
       )
+
       const a = depth(proj.z)
       const fade = 0.1 + a * 0.9
       const isHead = i === 0
@@ -214,14 +210,14 @@ function Snake({
       core.renderOrder = 2
       wire.renderOrder = 1
 
-      const grad = 1 - i / nodes.length
-
       if (isHead) {
         coreMat.color
           .copy(headColor)
           .multiplyScalar(0.8 + Math.sin(t * 12) * 0.2)
       } else {
-        coreMat.color.copy(bodyColor).lerp(headColor, grad * 0.3)
+        coreMat.color
+          .copy(bodyColor)
+          .lerp(headColor, (1 - i / nodes.length) * 0.3)
       }
 
       coreMat.opacity = fade
@@ -230,7 +226,7 @@ function Snake({
     }
   })
 
-  return <group {...{ ref }} />
+  return <group ref={ref} />
 }
 
 function Pellet({
@@ -272,10 +268,9 @@ function Pellet({
     [cfg.pelletColor]
   )
 
-  useEffect(
-    () => void group.current?.traverse(o => o.layers.set(FOREGROUND_LAYER)),
-    []
-  )
+  useEffect(() => {
+    group.current?.traverse(o => o.layers.set(FOREGROUND_LAYER))
+  }, [])
 
   useFrame(() => {
     if (!group.current || !data.current) return
@@ -290,6 +285,7 @@ function Pellet({
       ),
       basis
     )
+
     const t = time.current
     const a = depth(proj.z)
     const fade = 0.5 + a * 0.8
@@ -311,16 +307,18 @@ function Pellet({
     rings[2].current?.scale.setScalar(scale * 1.6)
 
     if (coreMat.current) {
-      coreMat.current.color.copy(baseColor).multiplyScalar(1.4 * fade * pulse)
+      coreMat.current.color
+        .copy(baseColor)
+        .multiplyScalar(1.4 * fade * pulse)
       coreMat.current.opacity = fade
     }
 
-    const opacities = [0.9, 0.7, 0.5]
-
     ringMats.forEach((mat, i) => {
       if (mat.current) {
-        mat.current.color.copy(baseColor).multiplyScalar((0.9 - i * 0.2) * fade)
-        mat.current.opacity = fade * opacities[i]
+        mat.current.color
+          .copy(baseColor)
+          .multiplyScalar((0.9 - i * 0.2) * fade)
+        mat.current.opacity = fade * [0.9, 0.7, 0.5][i]
       }
     })
   })
@@ -329,6 +327,7 @@ function Pellet({
     <group ref={group}>
       <mesh ref={core} renderOrder={4}>
         <octahedronGeometry args={[1, 0]} />
+
         <meshBasicMaterial
           ref={coreMat}
           transparent
@@ -339,6 +338,7 @@ function Pellet({
 
       <mesh ref={rings[0]} renderOrder={3}>
         <torusGeometry args={[1, 0.08, 6, 32]} />
+
         <meshBasicMaterial
           ref={ringMats[0]}
           transparent
@@ -349,6 +349,7 @@ function Pellet({
 
       <mesh ref={rings[1]} renderOrder={2}>
         <torusGeometry args={[1, 0.06, 6, 32]} />
+
         <meshBasicMaterial
           ref={ringMats[1]}
           transparent
@@ -359,6 +360,7 @@ function Pellet({
 
       <mesh ref={rings[2]} renderOrder={1}>
         <torusGeometry args={[1, 0.04, 6, 32]} />
+
         <meshBasicMaterial
           ref={ringMats[2]}
           transparent
@@ -428,6 +430,7 @@ function Scene({
 
   useFrame((_, dt) => {
     const t = timeScale.current
+
     if (timeAccel.current > 0) {
       timeScale.current = Math.min(TIME_MAX, t + TIME_ACCEL)
     } else if (timeAccel.current < 0) {
@@ -439,7 +442,6 @@ function Scene({
     time.current += dt * timeScale.current
     acc.current += dt * 1000 * timeScale.current
 
-    // Animate morph progress
     if (morphProgress < 1) {
       setMorphProgress(Math.min(1, morphProgress + dt * 3))
     }
@@ -459,27 +461,25 @@ function Scene({
         morphProgress={morphProgress}
         cfg={cfg}
       />
+
       <Snake
-        {...{
-          data: snake,
-          time,
-          basis,
-          shapeName,
-          prevShapeName,
-          morphProgress,
-          cfg
-        }}
+        data={snake}
+        time={time}
+        basis={basis}
+        shapeName={shapeName}
+        prevShapeName={prevShapeName}
+        morphProgress={morphProgress}
+        cfg={cfg}
       />
+
       <Pellet
-        {...{
-          data: pellet,
-          time,
-          basis,
-          shapeName,
-          prevShapeName,
-          morphProgress,
-          cfg
-        }}
+        data={pellet}
+        time={time}
+        basis={basis}
+        shapeName={shapeName}
+        prevShapeName={prevShapeName}
+        morphProgress={morphProgress}
+        cfg={cfg}
       />
 
       <EffectComposer depthBuffer multisampling={0} renderPriority={1}>
@@ -515,21 +515,21 @@ export default function PageClient() {
     }),
     dof: folder({
       dofFocusDist: {
-        value: 4.05,
+        value: 3.8,
         min: 0.5,
         max: 8,
         step: 0.05,
         label: 'Focus Dist'
       },
       dofFocusRange: {
-        value: 2.55,
+        value: 2.45,
         min: 0.05,
         max: 6,
         step: 0.05,
         label: 'Focus Range'
       },
       dofFocalLength: {
-        value: 0.04,
+        value: 0.03,
         min: 0.0,
         max: 0.2,
         step: 0.005,
@@ -564,15 +564,11 @@ export default function PageClient() {
     if (startX.current === null) return
 
     const delta = e.clientX - startX.current
-    const deadzone = 10
-    const maxDelta = 100
 
     steer.current =
-      Math.abs(delta) < deadzone
+      Math.abs(delta) < 10
         ? 0
-        : ((delta > 0 ? 1 : -1) *
-            Math.min(Math.abs(delta) - deadzone, maxDelta)) /
-          maxDelta
+        : ((delta > 0 ? 1 : -1) * Math.min(Math.abs(delta) - 10, 100)) / 100
   }
 
   const onPointerUp = () => {
@@ -585,29 +581,26 @@ export default function PageClient() {
       <Canvas
         gl={{ antialias: true, alpha: true, premultipliedAlpha: false }}
         dpr={[1, 2]}
-        {...{
-          onPointerDown,
-          onPointerMove,
-          onPointerUp,
-          onPointerLeave: onPointerUp,
-          onPointerCancel: onPointerUp
-        }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerLeave={onPointerUp}
+        onPointerCancel={onPointerUp}
       >
         <Scene
-          {...{
-            snake,
-            pellet,
-            grids,
-            basis,
-            shapeName,
-            prevShapeName,
-            morphProgress,
-            setMorphProgress,
-            tick,
-            timeAccel,
-            cfg
-          }}
+          snake={snake}
+          pellet={pellet}
+          grids={grids}
+          basis={basis}
+          shapeName={shapeName}
+          prevShapeName={prevShapeName}
+          morphProgress={morphProgress}
+          setMorphProgress={setMorphProgress}
+          tick={tick}
+          timeAccel={timeAccel}
+          cfg={cfg}
         />
+
         <Stats />
       </Canvas>
 
@@ -615,6 +608,7 @@ export default function PageClient() {
         <span className="font-mono text-sm tracking-[0.3em] text-white/40">
           {score}
         </span>
+
         <div className="mt-1 font-mono text-[10px] tracking-[0.4em] text-white/20 uppercase">
           {shapeName}
         </div>

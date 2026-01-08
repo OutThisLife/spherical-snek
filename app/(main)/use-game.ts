@@ -68,6 +68,7 @@ export default function useGame(parts: number) {
         )
 
       let p: Point3D
+
       do {
         if (shape === 'cube') {
           const face = Math.floor(Math.random() * 6)
@@ -86,8 +87,8 @@ export default function useGame(parts: number) {
                       ? { x: a, y: b, z: h }
                       : { x: a, y: b, z: -h }
 
-          // store canonical direction; projecting back hits the same face point
           const len = Math.sqrt(q.x ** 2 + q.y ** 2 + q.z ** 2) || 1
+
           p = toWorld(
             { x: q.x / len, y: q.y / len, z: q.z / len },
             basis.current
@@ -158,9 +159,7 @@ export default function useGame(parts: number) {
   }, [])
 
   const tick = useCallback(() => {
-    if (over) {
-      return
-    }
+    if (over) return
 
     const mt = easeInOut(morphProgress)
     const proj = (p: Point3D) =>
@@ -198,7 +197,6 @@ export default function useGame(parts: number) {
       next = node.q.pop() ?? null
     }
 
-    // Rotate world: pellet, all grids, snake + trail
     const all = [
       pellet.current,
       ...SHAPE_NAMES.flatMap(s => grids[s]),
@@ -209,8 +207,8 @@ export default function useGame(parts: number) {
     rot('y', -VELOCITY, all)
     rot('z', d, all)
 
-    // Track cumulative world rotation basis (keeps projections glued to rotated geometry)
     const frame = [basis.current.x, basis.current.y, basis.current.z]
+
     rot('z', -d, frame)
     rot('y', -VELOCITY, frame)
     rot('z', d, frame)
@@ -228,15 +226,15 @@ export default function useGame(parts: number) {
 
     if (dist(proj(snake.current[0]), proj(pellet.current)) < COLLISION_DIST) {
       const nextShapeIdx = (shapeIdx + 1) % SHAPE_NAMES.length
-      const nextShape = SHAPE_NAMES[nextShapeIdx]
 
-      pellet.current = randPelletOn(nextShape, snake.current)
+      pellet.current = randPelletOn(SHAPE_NAMES[nextShapeIdx], snake.current)
       grow()
       setScore(s => s + 1)
       setShapeIdx(nextShapeIdx)
       setMorphProgress(0)
       safeTicks.current = 24
     }
+
     if (safeTicks.current > 0) safeTicks.current--
   }, [
     grids,
@@ -251,10 +249,10 @@ export default function useGame(parts: number) {
 
   const restart = useCallback(() => {
     resetBasis(basis.current)
+
     for (const s of SHAPE_NAMES) {
-      const next = makeGrid(s, GRID)
       grids[s].length = 0
-      grids[s].push(...next)
+      grids[s].push(...makeGrid(s, GRID))
     }
 
     snake.current = makeSnake(parts)
@@ -271,6 +269,7 @@ export default function useGame(parts: number) {
   useEffect(() => {
     const sync = () => {
       const k = keys.current
+
       steer.current = (k.left ? 1 : 0) - (k.right ? 1 : 0)
       timeAccel.current = (k.accel ? 1 : 0) - (k.decel ? 1 : 0)
     }

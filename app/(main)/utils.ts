@@ -1,5 +1,4 @@
-import { COLLISION_DIST } from './constants'
-import { type Point3D, type SnakeNode } from './page-client'
+import { type Point3D } from './page-client'
 
 export const spherical = (theta: number, phi: number): Point3D => ({
   x: Math.cos(theta) * Math.sin(phi),
@@ -39,14 +38,6 @@ export const toWorld = (p: Point3D, b: Basis3): Point3D => ({
 
 export const dist = (a: Point3D, b: Point3D) =>
   Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2)
-
-export const randPellet = (snake?: SnakeNode[]): Point3D => {
-  let p: Point3D
-  do {
-    p = spherical(Math.random() * Math.PI * 2, Math.random() * Math.PI)
-  } while (snake?.some(n => dist(p, n) < COLLISION_DIST))
-  return p
-}
 
 export const depth = (z: number) => (1 - z) / 2
 
